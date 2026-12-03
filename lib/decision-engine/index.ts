@@ -95,6 +95,23 @@ export function conditionScores(answers: Answers) {
 }
 export type RunStatus = "RANKED" | "NO_IDENTIFIED_GAP" | "UNCOVERED_DIMENSION" | "ALTERNATIVES_NOT_DISTINGUISHABLE";
 export type Ranking = { code: string; C: number; rank: number; Dplus: number; Dminus: number };
+/**
+ * Kategori prioritas dari koefisien kedekatan C (threshold awal pada proposal penelitian).
+ * Kategori hanya label bantu-baca; ranking tetap ditentukan oleh urutan C. Batas bawah inklusif,
+ * jadi tidak ada celah antarkelas (mis. C = 0,695 masuk "Prioritas Sedang").
+ */
+export const PRIORITY_THRESHOLDS = [
+  { min: 0.7, code: "TINGGI", label: "Prioritas Tinggi" },
+  { min: 0.5, code: "SEDANG", label: "Prioritas Sedang" },
+  { min: 0.35, code: "RENDAH", label: "Prioritas Rendah" },
+  { min: -Infinity, code: "BUKAN_UTAMA", label: "Tidak Prioritas Utama" },
+] as const;
+export type PriorityCategory = (typeof PRIORITY_THRESHOLDS)[number];
+export function priorityCategory(C: number): PriorityCategory {
+  // Nilai tak-hingga/NaN tidak pernah diberi kategori tinggi secara diam-diam.
+  if (!Number.isFinite(C)) return PRIORITY_THRESHOLDS[PRIORITY_THRESHOLDS.length - 1];
+  return PRIORITY_THRESHOLDS.find((item) => C + EPSILON >= item.min) ?? PRIORITY_THRESHOLDS[PRIORITY_THRESHOLDS.length - 1];
+}
 export function minimumRanks(values: number[]): number[] {
   return values.map((value) => 1 + values.filter((other) => other > value + EPSILON).length);
 }
